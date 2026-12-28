@@ -1,0 +1,27 @@
+{
+  "username": "Shreeshavjain",
+  "name": "Shreesha V Jain",
+  "accent": "#d7ff3c",
+  "roles": ["Full-Stack Web Developer", "AI & ML Student", "NMAMIT"],
+  "chips": ["@Shreeshavjain", "B.Tech AIML"],
+  "headlines": [
+    "Building fast, modern web apps & intelligent systems.",
+    "Next.js, TypeScript, Python, ML & AI automation.",
+    "Shipping client sites, campus apps & live quiz games."
+  ],
+  "about": "Full-Stack Web Developer and B.Tech AIML student at NMAMIT building responsive web apps, commercial client sites, and ML workflows with Next.js, TypeScript, Python, n8n, and Docker.",
+  "now": "refining my portfolio and building campus_connect.",
+  "links": [
+    {"kind": "website", "label": "Portfolio", "handle": "shreeshavjain.vercel.app", "url": "https://shreeshavjain.vercel.app/"},
+    {"kind": "linkedin", "label": "LinkedIn", "handle": "in/shreesha-v-jain", "url": "https://www.linkedin.com/in/shreesha-v-jain-b712a6382"},
+    {"kind": "github", "label": "GitHub", "handle": "@Shreeshavjain", "url": "https://github.com/Shreeshavjain"}
+  ],
+  "work_subtitle": "selected web apps & live builds",
+  "projects": [
+    {"repo": "class_web_2.0", "description": "Classroom notes-sharing platform with role-based uploads, MongoDB and Cloudinary.", "language": "TypeScript", "language_color": "#3178c6"},
+    {"repo": "e-commerce-demo-", "description": "Full-stack Next.js store with MongoDB Atlas, Firebase Auth and Razorpay.", "language": "TypeScript", "language_color": "#3178c6"},
+    {"repo": "squid-game-wiki", "description": "Interactive quiz game with a live leaderboard for Wiki Club NMAMIT.", "language": "TypeScript", "language_color": "#3178c6"},
+    {"repo": "wiki_harry_game", "description": "Interactive Harry Potter quiz with a live leaderboard (~150 live players).", "language": "TypeScript", "language_color": "#3178c6"}
+  ],
+  "tools": ["nextjs", "react", "ts", "tailwind", "nodejs", "mongodb", "py", "sklearn", "docker", "firebase", "git", "vercel"]
+}

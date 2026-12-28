@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "github-profile-alive": {
+      "source": "Yadavbalbir/sudoengineer-resources",
+      "sourceType": "github",
+      "skillPath": "github-profile/github-profile-alive/SKILL.md",
+      "computedHash": "6cbc33ebce6034533d86cc503547ee3b1b6292925a170aaccd2b1cf12c7adbd2"
+    }
+  }
+}
