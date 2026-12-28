@@ -2,8 +2,9 @@
 with stars, forks, repos, top languages, commits, PRs and streaks. Real data from the GitHub
 GraphQL API. Standard library only.
 
-Restyled in a Linear/Vercel obsidian palette (#09090B/#0D1117 surfaces, #1E293B/30% borders,
-#F8FAFC primary text, #94A3B8 secondary text, #38BDF8 cyan + #6366F1 indigo accents).
+Mobile-first stacked layout (800x842) with locked Linear/Vercel obsidian palette:
+#09090B/#0D1117 surfaces, #1E293B/30% borders, #F8FAFC primary text, #94A3B8 secondary text,
+#38BDF8 cyan + #6366F1 indigo accents.
 
 Usage: GITHUB_TOKEN=... python3 scripts/city.py <github-user> <output.svg> [--accent "#38BDF8"]
 """
@@ -18,6 +19,7 @@ ACCENT = "#38BDF8"     # primary cyan accent (set with --accent)
 INDIGO = "#6366F1"     # secondary indigo accent
 SURFACE_0 = "#09090B"
 SURFACE_1 = "#0D1117"
+SURFACE_MID = "#0B0D12"
 BORDER = "#1E293B"
 TEXT_1 = "#F8FAFC"
 TEXT_2 = "#94A3B8"
@@ -72,7 +74,7 @@ def fetch(login, token):
     for r in repos:
         for e in r["languages"]["edges"]:
             n = e["node"]["name"]
-            size, color = langs.get(n, (0, e["node"]["color"] or "#64748B"))
+            size, color = langs.get(n, (0, e["node"]["color"] or TEXT_3))
             langs[n] = (size + e["size"], color)
     days = [d for w in weeks for d in w["contributionDays"]]
     best, run = 0, 0
@@ -119,29 +121,32 @@ def countup(x, y, value, begin, size, fill, anchor="start", weight=800, suffix="
     return "".join(out)
 
 
-def appear(inner, begin, dy=14):
+def appear(inner, begin, dy=12):
     return (f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="{begin:.2f}s" dur=".5s" fill="freeze"/>'
             f'<animateTransform attributeName="transform" type="translate" from="0 {dy}" to="0 0" begin="{begin:.2f}s" dur=".5s" fill="freeze"/>{inner}</g>')
 
 
 def render(d):
-    W, H = 1200, 720
+    # Mobile-first vertical stack: Header -> Centered Isometric Skyline -> 3x2 Big Stat Grid -> Horizontal Languages Bar
+    W, H = 800, 842
     weeks = d["weeks"]
     n = len(weeks)
-    wx, wy, dx, dy = 11.2, 6.5, -11.2, 6.5  # one week step, one weekday step (isometric)
-    ox, oy, HMAX = 236, 238, 118
+    # Centered skyline bounds for up to 53 weeks x 7 days:
+    # minX = ox - 7*11.2 = 63.6, maxX = ox + 53*11.2 = 735.6 (symmetric ~64px padding)
+    wx, wy, dx, dy = 11.2, 4.6, -11.2, 4.6
+    ox, oy, HMAX = 142, 230, 96
     mx = max(c["contributionCount"] for w in weeks for c in w["contributionDays"]) or 1
     cells = [(c, day["weekday"], day["contributionCount"], day["date"]) for c, w in enumerate(weeks) for day in w["contributionDays"]]
     cells.sort(key=lambda e: (e[0] + e[1], e[0]))
 
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Last 12 months of contributions as an animated 3D city with stats and top languages.">',
          f'<defs><linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{SURFACE_1}"/>'
-         f'<stop offset=".55" stop-color="#0B0D12"/><stop offset="1" stop-color="{SURFACE_0}"/></linearGradient>'
-         f'<radialGradient id="glowCyan" cx="78%" cy="18%" r="48%"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".12"/>'
+         f'<stop offset=".55" stop-color="{SURFACE_MID}"/><stop offset="1" stop-color="{SURFACE_0}"/></linearGradient>'
+         f'<radialGradient id="glowCyan" cx="78%" cy="16%" r="50%"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".12"/>'
          f'<stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
-         f'<radialGradient id="glowIndigo" cx="18%" cy="22%" r="52%"><stop offset="0" stop-color="{INDIGO}" stop-opacity=".14"/>'
+         f'<radialGradient id="glowIndigo" cx="18%" cy="20%" r="52%"><stop offset="0" stop-color="{INDIGO}" stop-opacity=".14"/>'
          f'<stop offset="1" stop-color="{INDIGO}" stop-opacity="0"/></radialGradient>'
-         f'<radialGradient id="glowFloor" cx="42%" cy="82%" r="48%"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".07"/>'
+         f'<radialGradient id="glowFloor" cx="50%" cy="60%" r="48%"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".07"/>'
          f'<stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
          f'<linearGradient id="shoot" x1="0" x2="1"><stop offset="0" stop-color="{ACCENT}" stop-opacity="0"/><stop offset="1" stop-color="{TEXT_1}" stop-opacity=".85"/></linearGradient>'
          f'<radialGradient id="halo"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".42"/><stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
@@ -152,14 +157,14 @@ def render(d):
          f'<rect width="{W}" height="{H}" fill="url(#glowCyan)"/>',
          f'<rect width="{W}" height="{H}" fill="url(#glowFloor)"/>']
 
-    # subtle sky: faint twinkling stars and two understated shooting streaks
-    for i in range(56):
-        sx, sy, r = (i * 211 + 37) % W, (i * 97 + 11) % 320, .6 + (i % 3) * .35
+    # faint twinkling stars & understated streaks above skyline
+    for i in range(42):
+        sx, sy, r = (i * 193 + 31) % W, (i * 83 + 17) % 250, .6 + (i % 3) * .35
         star_col = ACCENT if i % 9 == 0 else INDIGO if i % 11 == 0 else TEXT_1
         o.append(f'<circle cx="{sx}" cy="{sy}" r="{r}" fill="{star_col}" opacity=".22"><animate attributeName="opacity" values=".06;.42;.06" dur="{3.2 + i % 6 * .7:.1f}s" begin="{i % 7 * .4:.1f}s" repeatCount="indefinite"/></circle>')
-    for k, (y0, dur, beg) in enumerate([(70, 10, 2.5), (150, 14, 7)]):
-        o.append(f'<g opacity="0"><rect x="0" y="0" width="110" height="1.5" rx="1" fill="url(#shoot)" transform="rotate(20)"/>'
-                 f'<animateTransform attributeName="transform" type="translate" values="{200 + k * 300} {y0 - 60};{620 + k * 300} {y0 + 90}" keyTimes="0;1" dur="1.1s" begin="{beg}s;shoot{k}.end+{dur}s" id="shoot{k}" fill="freeze"/>'
+    for k, (y0, dur, beg) in enumerate([(85, 10, 2.5), (145, 14, 7)]):
+        o.append(f'<g opacity="0"><rect x="0" y="0" width="96" height="1.5" rx="1" fill="url(#shoot)" transform="rotate(18)"/>'
+                 f'<animateTransform attributeName="transform" type="translate" values="{120 + k * 210} {y0 - 40};{480 + k * 210} {y0 + 75}" keyTimes="0;1" dur="1.1s" begin="{beg}s;shoot{k}.end+{dur}s" id="shoot{k}" fill="freeze"/>'
                  f'<animate attributeName="opacity" values="0;.75;0" dur="1.1s" begin="{beg}s;shoot{k}.end+{dur}s"/></g>')
 
     def P(c, r, h=0.0):
@@ -168,14 +173,14 @@ def render(d):
     def pts(ps):
         return " ".join(f"{round(a)},{round(b)}" for a, b in ps)
 
-    # the city: obsidian base with sleek indigo (#6366F1, hue 239) -> cyan (#38BDF8, hue 199) bars
+    # isometric city: obsidian empty base, indigo (239) -> cyan (199) active towers
     LOOP, RIPPLE_START = 5.0, 4.2
     peak_xy = None
     for c, r, cnt, date in cells:
         h = 2.0 if cnt == 0 else 7 + (HMAX - 7) * (cnt / mx) ** .6
-        lift = 8 if cnt == 0 else 24
+        lift = 7 if cnt == 0 else 20
         t_pos = c / max(n - 1, 1)
-        hue = 239 - 40 * t_pos  # smooth indigo (239) -> cyan (199)
+        hue = 239 - 40 * t_pos
 
         def faces(hh):
             A, B, C, D = P(c, r, hh), P(c + 1, r, hh), P(c + 1, r + 1, hh), P(c, r + 1, hh)
@@ -183,13 +188,13 @@ def render(d):
             return [pts([A, B, C, D]), pts([B, C, cc_, b]), pts([D, C, cc_, dd])]
 
         flat, full, up = faces(0), faces(h), faces(h + lift)
-        begin = .5 + c * .04
+        begin = .5 + c * .038
         p = .03 + t_pos * .8
         kt = f"0;{p:.3f};{p + .06:.3f};{p + .13:.3f};1"
         g = []
         if cnt == 0:
             base_cols = ("#141A24", "#0E131B", "#0A0E15")
-            flash_top = "#1E293B"
+            flash_top = BORDER
             for i, (col, f0, f1, f2) in enumerate(zip(base_cols, flat, full, up)):
                 flash = (f'<animate attributeName="fill" values="{col};{col};{flash_top};{col};{col}" keyTimes="{kt}" dur="{LOOP}s" begin="{RIPPLE_START}s" repeatCount="indefinite"/>' if i == 0 else "")
                 g.append(f'<polygon points="{f0}" fill="{col}">'
@@ -210,68 +215,69 @@ def render(d):
         if date == d["peak"]["date"]:
             peak_xy = (P(c + .5, r + .5, h), begin)
 
-    # best day marker
+    # readable best day callout clamped inside [32, W - 244]
     if peak_xy and d["peak"]["contributionCount"]:
         (px, py), b = peak_xy
-        day = dt.date.fromisoformat(d["peak"]["date"]).strftime("%d %b %Y").lstrip("0")
-        left = px > 600
-        lx = px - 190 if left else px + 30
-        ly = py - 62
-        inner = (f'<circle cx="{px:.1f}" cy="{py:.1f}" r="24" fill="url(#halo)"><animate attributeName="r" values="16;30;16" dur="2.2s" repeatCount="indefinite"/></circle>'
-                 f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4" fill="{ACCENT}"/>'
-                 f'<path d="M{px:.1f} {py:.1f} L{lx + (160 if left else 0):.1f} {ly + 24:.1f}" stroke="{ACCENT}" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 3"/>'
-                 f'<rect x="{lx:.1f}" y="{ly:.1f}" width="160" height="48" rx="10" fill="{SURFACE_1}" fill-opacity=".92" stroke="{BORDER}" stroke-opacity=".6"/>'
-                 f'<text x="{lx + 12:.1f}" y="{ly + 20:.1f}" {MONO} font-size="11.5" fill="{ACCENT}">best day · {day}</text>'
-                 f'<text x="{lx + 12:.1f}" y="{ly + 39:.1f}" {FONT} font-size="15" font-weight="700" fill="{TEXT_1}">{d["peak"]["contributionCount"]} contributions</text>')
-        o.append(appear(inner, b + 1.4, 8))
+        day = dt.date.fromisoformat(d["peak"]["date"]).strftime("%d %b").lstrip("0")
+        bw, bh = 212, 58
+        lx = max(32, min(W - bw - 32, px - bw - 26 if px > 420 else px + 26))
+        ly = max(136, min(py - 54, 420))
+        anchor_x = lx + bw if lx + bw / 2 < px else lx
+        inner = (f'<circle cx="{px:.1f}" cy="{py:.1f}" r="22" fill="url(#halo)"><animate attributeName="r" values="14;28;14" dur="2.2s" repeatCount="indefinite"/></circle>'
+                 f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{ACCENT}"/>'
+                 f'<path d="M{px:.1f} {py:.1f} L{anchor_x:.1f} {ly + bh / 2:.1f}" stroke="{ACCENT}" stroke-opacity=".7" stroke-width="1.3" stroke-dasharray="3 3"/>'
+                 f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{bw}" height="{bh}" rx="12" fill="{SURFACE_1}" fill-opacity=".92" stroke="{BORDER}" stroke-opacity=".6"/>'
+                 f'<text x="{lx + 14:.1f}" y="{ly + 24:.1f}" {MONO} font-size="14.5" fill="{ACCENT}">best day · {day}</text>'
+                 f'<text x="{lx + 14:.1f}" y="{ly + 46:.1f}" {FONT} font-size="18.5" font-weight="700" fill="{TEXT_1}">{d["peak"]["contributionCount"]} contributions</text>')
+        o.append(appear(inner, b + 1.2, 8))
 
-    # headline
-    o.append(f'<text x="44" y="56" {MONO} font-size="15" fill="{ACCENT}">~/year-in-code</text>')
-    o.append(countup(44, 108, d["total"], .4, 46, TEXT_1))
-    o.append(appear(f'<text x="44" y="136" {FONT} font-size="17" fill="{TEXT_2}">contributions in the last 12 months · {d["active"]} active days</text>', 1.2, 6))
+    # clean large mobile-first headline
+    o.append(f'<text x="32" y="48" {MONO} font-size="20" fill="{ACCENT}">~/year-in-code</text>')
+    o.append(countup(32, 102, d["total"], .4, 54, TEXT_1))
+    o.append(appear(f'<text x="{W - 32}" y="98" {FONT} font-size="20" fill="{TEXT_2}" text-anchor="end">{d["active"]} active days</text>', 1.0, 6))
 
-    # stat tiles
-    tiles = [("commits", d["commits"], "12 months"), ("pull requests", d["prs"], "12 months"),
-             ("stars earned", d["stars"], "all repos"), ("forks", d["forks"], "all repos"),
-             ("public repos", d["repos"], "owned"), ("best streak", d["streak"], "days in a row")]
-    x0, y0, tw, th, gap = 870, 92, 142, 84, 12
-    for i, (label, val, sub) in enumerate(tiles):
-        x, y = x0 + (i % 2) * (tw + gap), y0 + (i // 2) * (th + gap)
-        b = 1.0 + i * .15
+    # 3x2 spacious stat grid below skyline (NO micro sub-labels)
+    tiles = [("commits", d["commits"]), ("pull requests", d["prs"]), ("stars earned", d["stars"]),
+             ("forks", d["forks"]), ("public repos", d["repos"]), ("best streak", d["streak"])]
+    gx0, gy0, tw, th, gap = 32, 536, 236, 74, 14
+    for i, (label, val) in enumerate(tiles):
+        x, y = gx0 + (i % 3) * (tw + gap), gy0 + (i // 3) * (th + gap)
+        b = .9 + i * .12
         val_col = ACCENT if i == 0 else INDIGO if i == 1 else TEXT_1
+        suffix = "d" if label == "best streak" else ""
         inner = (f'<rect x="{x}" y="{y}" width="{tw}" height="{th}" rx="14" fill="{SURFACE_1}" fill-opacity=".68" stroke="{BORDER}" stroke-opacity=".3"/>'
-                 f'<text x="{x + 14}" y="{y + 24}" {FONT} font-size="13" fill="{TEXT_2}">{label}</text>'
-                 f'<text x="{x + 14}" y="{y + 74}" {MONO} font-size="10.5" fill="{TEXT_3}">{sub}</text>')
+                 f'<text x="{x + 18}" y="{y + 28}" {FONT} font-size="17" fill="{TEXT_2}">{label}</text>')
         o.append(appear(inner, b))
-        o.append(countup(x + 14, y + 57, val, b + .3, 28, val_col))
+        o.append(countup(x + 18, y + 61, val, b + .25, 31, val_col, suffix=suffix))
 
-    # languages: donut that draws itself, then turns slowly
+    # horizontal segmented Top Languages bar + crisp 3-col legend
     total = sum(v[0] for _, v in d["langs"]) or 1
     top = d["langs"][:5]
     rest = total - sum(v[0] for _, v in top)
-    parts = [(nm, v[0], v[1]) for nm, v in top] + ([("Other", rest, "#64748B")] if rest > 0 else [])
-    cx, cy, R = 930, 560, 56
-    circ = 2 * math.pi * R
-    o.append(appear(f'<text x="{x0}" y="{cy - 88}" {FONT} font-size="15" font-weight="700" fill="{TEXT_1}">Top languages</text>'
-                    f'<text x="{x0 + 296}" y="{cy - 88}" {MONO} font-size="10.5" fill="{TEXT_3}" text-anchor="end">by code size</text>', 2.0, 6))
-    seg, acc = [], 0.0
-    for i, (nm, size, color) in enumerate(parts):
-        ln = size / total * circ
-        b = 2.2 + i * .18
-        seg.append(f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="none" stroke="{color}" stroke-width="18" stroke-dasharray="0 {circ:.1f}" stroke-dashoffset="{-acc:.1f}">'
-                   f'<animate attributeName="stroke-dasharray" from="0 {circ:.1f}" to="{max(ln - 2, .5):.1f} {circ:.1f}" begin="{b:.2f}s" dur=".6s" fill="freeze"/></circle>')
-        acc += ln
-        ly = cy - 62 + i * 24
-        o.append(appear(f'<circle cx="{x0 + 132}" cy="{ly - 4}" r="5" fill="{color}"/>'
-                        f'<text x="{x0 + 144}" y="{ly}" {FONT} font-size="13.5" fill="{TEXT_1}">{nm}</text>'
-                        f'<text x="{x0 + 296}" y="{ly}" {MONO} font-size="12.5" fill="{TEXT_2}" text-anchor="end">{size / total * 100:.1f}%</text>', b, 4))
-    o.append(f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="none" stroke="{BORDER}" stroke-opacity=".3" stroke-width="18"/>')
-    o.append(f'<g transform="rotate(-90 {cx} {cy})"><g>{"".join(seg)}'
-             f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" dur="40s" begin="3.5s" repeatCount="indefinite"/></g></g>')
-    o.append(f'<text x="{cx}" y="{cy + 6}" {FONT} font-size="17" font-weight="800" fill="{TEXT_1}" text-anchor="middle">{len(d["langs"])}</text>'
-             f'<text x="{cx}" y="{cy + 22}" {FONT} font-size="10" fill="{TEXT_2}" text-anchor="middle">languages</text>')
+    parts = [(nm, v[0], v[1]) for nm, v in top] + ([("Other", rest, TEXT_3)] if rest > 0 else [])
 
-    o.append(f'<text x="44" y="{H - 28}" {MONO} font-size="11" fill="{TEXT_3}">one building per day · taller = more contributions · updated {dt.date.today():%d %b %Y}</text>')
+    ly_head, bx, bw, bh = 738, 32, W - 64, 16
+    o.append(appear(f'<text x="32" y="{ly_head}" {FONT} font-size="19" font-weight="700" fill="{TEXT_1}">Top languages</text>'
+                    f'<text x="{W - 32}" y="{ly_head}" {MONO} font-size="17" fill="{TEXT_2}" text-anchor="end">{len(d["langs"])} total</text>', 1.8, 6))
+    o.append(f'<clipPath id="barClip"><rect x="{bx}" y="{ly_head + 12}" width="{bw}" height="{bh}" rx="8"/></clipPath>')
+    o.append(f'<rect x="{bx}" y="{ly_head + 12}" width="{bw}" height="{bh}" rx="8" fill="{BORDER}" fill-opacity=".3"/>')
+
+    bar_segs, cur_x = [], float(bx)
+    for i, (nm, size, color) in enumerate(parts):
+        sw = max(2.0, size / total * bw)
+        b = 1.9 + i * .12
+        bar_segs.append(f'<rect x="{cur_x:.1f}" y="{ly_head + 12}" width="0" height="{bh}" fill="{color}">'
+                        f'<animate attributeName="width" from="0" to="{sw:.1f}" begin="{b:.2f}s" dur=".55s" fill="freeze"/></rect>')
+        cur_x += sw
+        # 3-column readable legend
+        col_i, row_i = i % 3, i // 3
+        lx = 32 + col_i * 250
+        ly = ly_head + 56 + row_i * 28
+        o.append(appear(f'<circle cx="{lx + 7}" cy="{ly - 5}" r="6" fill="{color}"/>'
+                        f'<text x="{lx + 21}" y="{ly}" {FONT} font-size="17.5" fill="{TEXT_1}">{nm}</text>'
+                        f'<text x="{lx + 226}" y="{ly}" {MONO} font-size="16.5" fill="{TEXT_2}" text-anchor="end">{size / total * 100:.1f}%</text>', b, 4))
+    o.append(f'<g clip-path="url(#barClip)">{"".join(bar_segs)}</g>')
+
     o.append(f'</g><rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="18" fill="none" stroke="{BORDER}" stroke-opacity=".3" stroke-width="1"/></svg>')
     return "".join(o)
 
