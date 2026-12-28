@@ -3,7 +3,10 @@ Every day with contributions stays as it is. The fish swims only through the emp
 a small food dot in each one, then the food comes back and it loops.
 Real data from the GitHub GraphQL API. Standard library only.
 
-Usage: GITHUB_TOKEN=... python3 scripts/fish.py <github-user> <output.svg> [--accent "#d7ff3c"]
+Restyled in a Linear/Vercel obsidian palette (#09090B/#0D1117 surfaces, #1E293B/30% borders,
+#F8FAFC primary text, #94A3B8 secondary text, #38BDF8 cyan + #6366F1 indigo accents).
+
+Usage: GITHUB_TOKEN=... python3 scripts/fish.py <github-user> <output.svg> [--accent "#38BDF8"]
 """
 import math
 import os
@@ -16,18 +19,40 @@ P, S = 15, 12            # cell pitch, cell size
 GX, GY = 34, 62          # grid origin inside the panel
 SPEED = 68.0             # px per second: a calm swim
 SCALE = 1.25             # fish size
-ACCENT = "#d7ff3c"  # set with --accent
+ACCENT = "#38BDF8"       # primary cyan accent (set with --accent)
+INDIGO = "#6366F1"       # secondary indigo accent
+SURFACE_0 = "#09090B"
+SURFACE_1 = "#0D1117"
+BORDER = "#1E293B"
+TEXT_1 = "#F8FAFC"
+TEXT_2 = "#94A3B8"
+TEXT_3 = "#64748B"
+
+
+def _hex(c):
+    c = c.lstrip("#")
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _mix(a, b, t):
+    ra, ga, ba = _hex(a)
+    rb, gb, bb = _hex(b)
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in ((ra, rb), (ga, gb), (ba, bb)))
 
 
 def palette(accent):
-    """Empty-day tile + four contribution levels, mixed from the accent into the tank colour."""
-    a = [int(accent[i:i + 2], 16) for i in (1, 3, 5)]
-    base = (11, 18, 48)
-    return ["#ffffff"] + ["#" + "".join(f"{round(b + (x - b) * t):02x}" for x, b in zip(a, base)) for t in (.22, .42, .68)] + [accent]
+    """Empty-day tile + four contribution levels flowing obsidian -> indigo -> cyan."""
+    return [
+        "#0F172A",
+        _mix(SURFACE_1, INDIGO, 0.34),
+        _mix(SURFACE_1, INDIGO, 0.62),
+        _mix(INDIGO, accent, 0.58),
+        accent,
+    ]
 
 
 CELLS = palette(ACCENT)
-FOOD = "#9fe8ff"
+FOOD = "#7DD3FC"
 MONO = 'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"'
 
 
@@ -109,15 +134,15 @@ def smooth(points, rc=6.5):
 
 
 def fish_shape():
-    """Mouth at (0,0), facing +x. Symmetric top and bottom so it looks right in any direction."""
+    """Mouth at (0,0), facing +x. Sleek obsidian-compatible cyan/indigo fish."""
     return (
-        '<g><polygon points="-21,0 -32,-10 -28,0 -32,10" fill="#ff8a3d">'
+        f'<g><polygon points="-21,0 -32,-10 -28,0 -32,10" fill="{INDIGO}">'
         '<animateTransform attributeName="transform" type="rotate" values="-14 -21 0;14 -21 0;-14 -21 0" dur=".7s" repeatCount="indefinite"/></polygon></g>'
-        '<path d="M-15 -6 Q-10 -15 -3 -6 Z M-15 6 Q-10 15 -3 6 Z" fill="#ff8a3d"/>'
+        f'<path d="M-15 -6 Q-10 -15 -3 -6 Z M-15 6 Q-10 15 -3 6 Z" fill="{INDIGO}" fill-opacity=".9"/>'
         '<ellipse cx="-10" cy="0" rx="12" ry="8" fill="url(#fb)"/>'
-        '<path d="M-15 -6 Q-12 0 -15 6" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.4" fill="none"/>'
-        '<circle cx="-5" cy="0" r="2.6" fill="#ffffff"/><circle cx="-4.4" cy="0" r="1.3" fill="#0d1117"/>'
-        '<polygon points="-2,0 2.5,-1 2.5,1" fill="#0b1630">'
+        f'<path d="M-15 -6 Q-12 0 -15 6" stroke="{TEXT_1}" stroke-opacity=".4" stroke-width="1.2" fill="none"/>'
+        f'<circle cx="-5" cy="0" r="2.6" fill="{TEXT_1}"/><circle cx="-4.4" cy="0" r="1.3" fill="{SURFACE_0}"/>'
+        f'<polygon points="-2,0 2.5,-1 2.5,1" fill="{SURFACE_1}">'
         '<animate attributeName="points" values="-2,0 2.5,-1 2.5,1;-3,0 2.5,-4.5 2.5,4.5;-2,0 2.5,-1 2.5,1" dur=".45s" repeatCount="indefinite"/></polygon>'
     )
 
@@ -145,17 +170,22 @@ def render(weeks, total):
     back = (move + .4) / T
 
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Fish tank: a fish swims through the empty days of the contribution graph and eats the food in them.">',
-         '<defs><linearGradient id="tank" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#121a46"/><stop offset=".6" stop-color="#0a1230"/><stop offset="1" stop-color="#05141c"/></linearGradient>'
-         '<linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe8ff" stop-opacity=".09"/><stop offset="1" stop-color="#9fe8ff" stop-opacity="0"/></linearGradient>'
-         '<linearGradient id="fb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient>'
+         f'<defs><linearGradient id="tank" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="{SURFACE_1}"/><stop offset=".55" stop-color="#0A0D14"/><stop offset="1" stop-color="{SURFACE_0}"/></linearGradient>'
+         f'<radialGradient id="aqIndigo" cx="15%" cy="15%" r="55%"><stop offset="0" stop-color="{INDIGO}" stop-opacity=".12"/><stop offset="1" stop-color="{INDIGO}" stop-opacity="0"/></radialGradient>'
+         f'<radialGradient id="aqCyan" cx="85%" cy="85%" r="50%"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".10"/><stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient>'
+         f'<linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{ACCENT}" stop-opacity=".045"/><stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></linearGradient>'
+         f'<linearGradient id="fb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{INDIGO}"/><stop offset="1" stop-color="{ACCENT}"/></linearGradient>'
          f'<clipPath id="panel"><rect width="{W}" height="{H}" rx="18"/></clipPath></defs>',
-         f'<g clip-path="url(#panel)"><rect width="{W}" height="{H}" fill="url(#tank)"/>']
-    for i, x in enumerate((120, 420, 700)):  # light rays, swaying
+         f'<g clip-path="url(#panel)"><rect width="{W}" height="{H}" fill="url(#tank)"/>'
+         f'<rect width="{W}" height="{H}" fill="url(#aqIndigo)"/>'
+         f'<rect width="{W}" height="{H}" fill="url(#aqCyan)"/>']
+    for i, x in enumerate((120, 420, 700)):  # faint light rays, swaying
         o.append(f'<polygon points="{x},0 {x + 70},0 {x + 150},{H} {x + 20},{H}" fill="url(#ray)">'
-                 f'<animateTransform attributeName="transform" type="translate" values="0 0;{18 - i * 9} 0;0 0" dur="{9 + i * 2}s" repeatCount="indefinite"/></polygon>')
-    for i in range(9):  # bubbles rising from the floor
+                 f'<animateTransform attributeName="transform" type="translate" values="0 0;{16 - i * 8} 0;0 0" dur="{9 + i * 2}s" repeatCount="indefinite"/></polygon>')
+    for i in range(9):  # subtle bubbles rising from the floor
         x = 40 + (i * 97) % (W - 80)
-        o.append(f'<circle cx="{x}" cy="{H + 10}" r="{1.6 + i % 3}" fill="none" stroke="#bfefff" stroke-opacity=".35">'
+        bcol = ACCENT if i % 2 == 0 else INDIGO
+        o.append(f'<circle cx="{x}" cy="{H + 10}" r="{1.5 + i % 3 * .7}" fill="none" stroke="{bcol}" stroke-opacity=".24">'
                  f'<animate attributeName="cy" values="{H + 10};-10" dur="{7 + i % 4 * 1.5}s" begin="{i * .9:.1f}s" repeatCount="indefinite"/></circle>')
 
     for (c, r), cnt in days.items():
@@ -163,24 +193,24 @@ def render(weeks, total):
         if cnt:
             o.append(f'<rect x="{x}" y="{y}" width="{S}" height="{S}" rx="2.5" fill="{CELLS[level(cnt)]}"/>')
         else:
-            o.append(f'<rect x="{x}" y="{y}" width="{S}" height="{S}" rx="2.5" fill="#ffffff" fill-opacity=".05"/>')
+            o.append(f'<rect x="{x}" y="{y}" width="{S}" height="{S}" rx="2.5" fill="{BORDER}" fill-opacity=".22"/>')
     for (c, r), k in eaten.items():  # food dots in the empty days
         cx, cy = center(c, r)
         g = min(back + c / n * .06, .985)
-        o.append(f'<circle cx="{cx}" cy="{cy}" r="1.8" fill="{FOOD}">'
-                 f'<animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="0;{k:.4f};{k + .002:.4f};{g:.4f};{min(g + .01, .995):.4f};1" dur="{T:.2f}s" repeatCount="indefinite"/></circle>')
+        o.append(f'<circle cx="{cx}" cy="{cy}" r="1.7" fill="{FOOD}" fill-opacity=".75">'
+                 f'<animate attributeName="opacity" values=".8;.8;0;0;.8;.8" keyTimes="0;{k:.4f};{k + .002:.4f};{g:.4f};{min(g + .01, .995):.4f};1" dur="{T:.2f}s" repeatCount="indefinite"/></circle>')
 
     motion = f'path="{path}" rotate="auto" keyPoints="0;1;1" keyTimes="0;{move / T:.4f};1" calcMode="linear" dur="{T:.2f}s" repeatCount="indefinite"'
     for i in range(1, 4):  # bubble trail
-        o.append(f'<circle cx="{-34 * SCALE - i * 8}" cy="{(-1) ** i * 3}" r="{3 - i * .6}" fill="none" stroke="#ffffff" stroke-opacity="{.5 - i * .1:.2f}" stroke-width="1.1">'
+        o.append(f'<circle cx="{-34 * SCALE - i * 8}" cy="{(-1) ** i * 3}" r="{3 - i * .6}" fill="none" stroke="{ACCENT}" stroke-opacity="{.36 - i * .08:.2f}" stroke-width="1">'
                  f'<animateMotion {motion}/></circle>')
     o.append(f'<g><g transform="scale({SCALE})">{fish_shape()}</g><animateMotion {motion}/></g>')
 
     o.append(f'<text x="{GX}" y="36" {MONO} font-size="14" font-weight="600" fill="{ACCENT}">~/fish-tank</text>')
-    o.append(f'<text x="{W - GX}" y="36" {MONO} font-size="12" fill="#8f9bc4" text-anchor="end">the fish only eats empty days. the commits stay.</text>')
-    o.append(f'<text x="{GX}" y="{H - 18}" {MONO} font-size="12" fill="#8f9bc4">{active} active days · {total:,} contributions · {len(empty)} empty days of fish food</text>')
-    o.append(f'<text x="{W - GX}" y="{H - 18}" {MONO} font-size="12" fill="#5d6890" text-anchor="end">refilled daily</text>')
-    o.append(f'</g><rect x=".75" y=".75" width="{W - 1.5}" height="{H - 1.5}" rx="18" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.5"/></svg>')
+    o.append(f'<text x="{W - GX}" y="36" {MONO} font-size="12" fill="{TEXT_2}" text-anchor="end">the fish only eats empty days. the commits stay.</text>')
+    o.append(f'<text x="{GX}" y="{H - 18}" {MONO} font-size="12" fill="{TEXT_2}">{active} active days · {total:,} contributions · {len(empty)} empty days of fish food</text>')
+    o.append(f'<text x="{W - GX}" y="{H - 18}" {MONO} font-size="12" fill="{TEXT_3}" text-anchor="end">refilled daily</text>')
+    o.append(f'</g><rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="18" fill="none" stroke="{BORDER}" stroke-opacity=".3" stroke-width="1"/></svg>')
     return "".join(o)
 
 
@@ -197,6 +227,6 @@ if __name__ == "__main__":
         raise SystemExit("Set GITHUB_TOKEN")
     data = fetch(login, token)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    with open(out, "w") as f:
+    with open(out, "w", encoding="utf-8") as f:
         f.write(render(data["weeks"], data["total"]))
     print(f"wrote {out}")
